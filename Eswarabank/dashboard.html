@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Eswara Bank</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans min-h-screen">
+
+    <header class="bg-slate-950 border-b border-slate-800 px-6 py-4 flex justify-between items-center sticky top-0 z-50">
+        <div class="flex items-center gap-3">
+            <div class="bg-indigo-600 p-2 rounded-xl text-white">
+                <i data-lucide="landmark" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <span class="block font-bold text-sm md:text-base">ESWARA <span class="text-indigo-400">BANK</span></span>
+                <span id="userBankName" class="text-[11px] text-slate-400">Banking Dashboard</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <span class="text-xs text-slate-300">Welcome, <strong id="userName" class="text-white">User</strong></span>
+            <button onclick="logout()" class="text-xs bg-rose-600/20 text-rose-300 border border-rose-600/40 px-3 py-1.5 rounded-lg hover:bg-rose-600 hover:text-white transition cursor-pointer">
+                Logout
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto p-4 md:p-6 space-y-6">
+        <div id="toast" class="hidden p-4 rounded-xl text-sm font-medium border shadow-lg"></div>
+
+        <!-- Balance Card -->
+        <div class="bg-gradient-to-r from-slate-950 to-indigo-950/60 p-6 rounded-2xl border border-indigo-900/40 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+                <span class="text-xs font-semibold text-indigo-400 uppercase tracking-wider">Active Account</span>
+                <h2 id="cardHolderName" class="text-2xl font-black text-white mt-1">Holder Name</h2>
+                <p id="cardBankName" class="text-xs text-slate-400 mt-0.5">Bank Name</p>
+            </div>
+            <div class="md:text-right">
+                <span class="text-xs text-slate-400 font-medium">Available Balance</span>
+                <div id="balanceDisplay" class="text-3xl font-black text-emerald-400 mt-1">$0.00</div>
+            </div>
+        </div>
+
+        <!-- 2 Core Modules Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Module 1: Cash Operations -->
+            <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4">
+                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                    <i data-lucide="circle-dollar-sign" class="w-4 h-4 text-indigo-400"></i> Deposit / Withdraw
+                </h3>
+                <form onsubmit="handleTransaction(event)" class="space-y-3">
+                    <select id="txType" class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white">
+                        <option value="deposit">Deposit (+)</option>
+                        <option value="withdraw">Withdraw (-)</option>
+                    </select>
+                    <input type="number" id="txAmount" min="0.01" step="0.01" required placeholder="Amount ($)" class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white">
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2 rounded-xl text-xs transition cursor-pointer">Execute</button>
+                </form>
+            </div>
+
+            <!-- Module 2: Fund Transfer -->
+            <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4">
+                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                    <i data-lucide="arrow-left-right" class="w-4 h-4 text-cyan-400"></i> Fund Transfer
+                </h3>
+                <form onsubmit="handleTransfer(event)" class="space-y-3">
+                    <input type="text" id="transferReceiver" required placeholder="Receiver Account Name" class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white">
+                    <input type="password" id="transferPin" maxlength="4" required placeholder="Your 4-Digit PIN" class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white font-mono">
+                    <input type="number" id="transferAmount" min="0.01" step="0.01" required placeholder="Amount ($)" class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white">
+                    <button type="submit" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-semibold py-2 rounded-xl text-xs transition cursor-pointer">Send Money</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Ledger History -->
+        <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800">
+            <h3 class="text-sm font-bold text-white mb-4 flex items-center gap-2">
+                <i data-lucide="scroll-text" class="w-4 h-4 text-slate-400"></i> Transaction History
+            </h3>
+            <div id="historyList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+        </div>
+    </main>
+
+    <script>
+        let currentUser = JSON.parse(sessionStorage.getItem('currentBankUser'));
+        if (!currentUser) window.location.href = 'login.html';
+
+        function showMessage(text, isSuccess) {
+            const toast = document.getElementById('toast');
+            toast.className = `p-4 rounded-xl text-sm font-medium border shadow-lg ${isSuccess ? 'bg-emerald-950/80 border-emerald-800 text-emerald-300' : 'bg-rose-950/80 border-rose-800 text-rose-300'}`;
+            toast.textContent = text;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 4000);
+        }
+
+        function refreshUI() {
+            document.getElementById('userName').textContent = currentUser.name;
+            document.getElementById('userBankName').textContent = currentUser.bank;
+            document.getElementById('cardHolderName').textContent = currentUser.name;
+            document.getElementById('cardBankName').textContent = currentUser.bank;
+            document.getElementById('balanceDisplay').textContent = `$${parseFloat(currentUser.deposit).toFixed(2)}`;
+
+            const list = document.getElementById('historyList');
+            if (!currentUser.ledger || currentUser.ledger.length === 0) {
+                list.innerHTML = `<p class="text-xs text-slate-500">No transactions recorded yet.</p>`;
+                return;
+            }
+            list.innerHTML = currentUser.ledger.map(item => `
+                <div class="p-3 bg-slate-900 border border-slate-800/80 rounded-xl flex justify-between items-center text-xs">
+                    <div>
+                        <span class="block font-semibold text-slate-200">${item.type}</span>
+                        <span class="text-[10px] text-slate-500">${item.date}</span>
+                    </div>
+                    <span class="font-mono font-bold ${item.type.includes('Debited') || item.type.includes('Sent') ? 'text-rose-400' : 'text-emerald-400'}">
+                        ${item.type.includes('Debited') || item.type.includes('Sent') ? '-' : '+'}$${parseFloat(item.amount).toFixed(2)}
+                    </span>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        async function syncAccountData() {
+            const res = await fetch(`api.php?action=get_account&id=${currentUser.id}`);
+            const data = await res.json();
+            if (data.status === 'success') {
+                currentUser = data.account;
+                sessionStorage.setItem('currentBankUser', JSON.stringify(currentUser));
+                refreshUI();
+            }
+        }
+
+        async function handleTransaction(e) {
+            e.preventDefault();
+            const type = document.getElementById('txType').value;
+            const amount = parseFloat(document.getElementById('txAmount').value);
+
+            const res = await fetch('api.php?action=transaction', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ account_id: currentUser.id, type, amount })
+            });
+            const data = await res.json();
+            showMessage(data.message, data.status === 'success');
+            if (data.status === 'success') {
+                document.getElementById('txAmount').value = '';
+                syncAccountData();
+            }
+        }
+
+        async function handleTransfer(e) {
+            e.preventDefault();
+            const receiver = document.getElementById('transferReceiver').value.trim();
+            const pin = document.getElementById('transferPin').value;
+            const amount = parseFloat(document.getElementById('transferAmount').value);
+
+            const res = await fetch('api.php?action=transfer', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sender: currentUser.name, pin, receiver, amount })
+            });
+            const data = await res.json();
+            showMessage(data.message, data.status === 'success');
+            if (data.status === 'success') {
+                document.getElementById('transferReceiver').value = '';
+                document.getElementById('transferPin').value = '';
+                document.getElementById('transferAmount').value = '';
+                syncAccountData();
+            }
+        }
+
+        function logout() {
+            sessionStorage.removeItem('currentBankUser');
+            window.location.href = 'login.html';
+        }
+
+        refreshUI();
+        lucide.createIcons();
+    </script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up | Eswara Bank</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans min-h-screen flex items-center justify-center p-4">
+
+    <div class="w-full max-w-lg bg-slate-950 p-8 rounded-2xl border border-slate-800 shadow-2xl">
+        <!-- Logo -->
+        <div class="flex items-center gap-3 mb-6">
+            <div class="bg-indigo-600 p-2.5 rounded-xl text-white">
+                <i data-lucide="landmark" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold tracking-tight">ESWARA <span class="text-indigo-400">BANK</span></h1>
+                <p class="text-xs text-slate-400">Open a New Bank Account</p>
+            </div>
+        </div>
+
+        <div id="toast" class="hidden p-3.5 mb-4 rounded-xl text-xs font-medium border"></div>
+
+        <form id="signupForm" onsubmit="handleSignup(event)" class="space-y-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Select Bank</label>
+                <select id="regBank" required class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-indigo-500">
+                    <option value="" disabled selected>Select Indian Bank...</option>
+                    <option value="State Bank of India (SBI)">State Bank of India (SBI)</option>
+                    <option value="HDFC Bank">HDFC Bank</option>
+                    <option value="ICICI Bank">ICICI Bank</option>
+                    <option value="Indian Overseas Bank (IOB)">Indian Overseas Bank (IOB)</option>
+                    <option value="Canara Bank">Canara Bank</option>
+                    <option value="Punjab National Bank (PNB)">Punjab National Bank (PNB)</option>
+                    <option value="Bank of Baroda">Bank of Baroda</option>
+                    <option value="Axis Bank">Axis Bank</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Account Holder Name</label>
+                <input type="text" id="regName" required 
+                    oninput="this.value = this.value.replace(/[^a-zA-Z\s]/g, '')"
+                    class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-indigo-500" 
+                    placeholder="Letters only (e.g. Eswara Moorthy)">
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">4-Digit PIN</label>
+                    <input type="password" id="regPassword" maxlength="4" required 
+                        oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4)"
+                        class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-sm text-white font-mono tracking-widest focus:outline-none focus:border-indigo-500" 
+                        placeholder="••••">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Initial Deposit ($)</label>
+                    <input type="number" id="regDeposit" min="0" step="0.01" required 
+                        class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-indigo-500" 
+                        placeholder="0.00">
+                </div>
+            </div>
+
+            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl transition shadow-lg cursor-pointer">
+                Create Account (Sign Up)
+            </button>
+        </form>
+
+        <p class="text-center text-xs text-slate-400 mt-6">
+            Already have an account? 
+            <a href="login.html" class="text-indigo-400 font-bold hover:underline">Login here</a>
+        </p>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        function showMessage(text, isSuccess) {
+            const toast = document.getElementById('toast');
+            toast.className = `p-3.5 mb-4 rounded-xl text-xs font-medium border ${isSuccess ? 'bg-emerald-950/80 border-emerald-800 text-emerald-300' : 'bg-rose-950/80 border-rose-800 text-rose-300'}`;
+            toast.textContent = text;
+            toast.classList.remove('hidden');
+        }
+
+        async function handleSignup(e) {
+            e.preventDefault();
+            const bank = document.getElementById('regBank').value;
+            const name = document.getElementById('regName').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const deposit = parseFloat(document.getElementById('regDeposit').value);
+
+            if (!/^[a-zA-Z\s]+$/.test(name)) {
+                showMessage("Name can only contain letters.", false);
+                return;
+            }
+            if (!/^\d{4}$/.test(password)) {
+                showMessage("PIN must be exactly 4 digits.", false);
+                return;
+            }
+
+            try {
+                const res = await fetch('api.php?action=create', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ bank, name, password, deposit })
+                });
+                const data = await res.json();
+
+                if (data.status === 'success') {
+                    showMessage("Account created successfully! Redirecting to Login...", true);
+                    setTimeout(() => window.location.href = 'login.html', 1500);
+                } else {
+                    showMessage(data.message, false);
+                }
+            } catch (err) {
+                showMessage("Connection error. Ensure Apache & MySQL are running.", false);
+            }
+        }
+    </script>
+</body>
+</html>

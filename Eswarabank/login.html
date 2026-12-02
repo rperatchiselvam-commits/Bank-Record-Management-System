@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Eswara Bank</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans min-h-screen flex items-center justify-center p-4">
+
+    <div class="w-full max-w-md bg-slate-950 p-8 rounded-2xl border border-slate-800 shadow-2xl">
+        <div class="flex items-center gap-3 mb-6">
+            <div class="bg-emerald-600 p-2.5 rounded-xl text-white">
+                <i data-lucide="shield-check" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold tracking-tight">ESWARA <span class="text-emerald-400">BANK</span></h1>
+                <p class="text-xs text-slate-400">Account Login Portal</p>
+            </div>
+        </div>
+
+        <div id="toast" class="hidden p-3.5 mb-4 rounded-xl text-xs font-medium border"></div>
+
+        <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Account Holder Name</label>
+                <input type="text" id="authName" required 
+                    oninput="this.value = this.value.replace(/[^a-zA-Z\s]/g, '')"
+                    class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-emerald-500" 
+                    placeholder="Enter Account Name">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">4-Digit Security PIN</label>
+                <input type="password" id="authPassword" maxlength="4" required 
+                    oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4)"
+                    class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-sm text-white font-mono tracking-widest focus:outline-none focus:border-emerald-500" 
+                    placeholder="••••">
+            </div>
+
+            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 rounded-xl transition shadow-lg cursor-pointer">
+                Login to Account
+            </button>
+        </form>
+
+        <p class="text-center text-xs text-slate-400 mt-6">
+            Don't have an account? 
+            <a href="signup.html" class="text-emerald-400 font-bold hover:underline">Create Account</a>
+        </p>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        function showMessage(text, isSuccess) {
+            const toast = document.getElementById('toast');
+            toast.className = `p-3.5 mb-4 rounded-xl text-xs font-medium border ${isSuccess ? 'bg-emerald-950/80 border-emerald-800 text-emerald-300' : 'bg-rose-950/80 border-rose-800 text-rose-300'}`;
+            toast.textContent = text;
+            toast.classList.remove('hidden');
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const name = document.getElementById('authName').value.trim();
+            const password = document.getElementById('authPassword').value;
+
+            try {
+                const res = await fetch('api.php?action=login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, password })
+                });
+                const data = await res.json();
+
+                if (data.status === 'success') {
+                    // Session save panni dashboard-ku send pannuthu
+                    sessionStorage.setItem('currentBankUser', JSON.stringify(data.account));
+                    showMessage("Login Successful! Loading dashboard...", true);
+                    setTimeout(() => window.location.href = 'dashboard.html', 1000);
+                } else {
+                    showMessage(data.message, false);
+                }
+            } catch (err) {
+                showMessage("Login error. Check server status.", false);
+            }
+        }
+    </script>
+</body>
+</html>
